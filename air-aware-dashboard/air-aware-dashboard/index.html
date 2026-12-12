@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirAware — Real-Time Air Quality, Pollution Factors & Health Risk Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#overview" class="brand" aria-label="AirAware Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>AirAware</strong>
+          <small>Air Quality &amp; Health Intelligence</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Dashboard sections">
+        <a href="#overview" class="nav-link active" data-section="overview">Live AQI</a>
+        <a href="#factors" class="nav-link" data-section="factors">Pollution Factors</a>
+        <a href="#health" class="nav-link" data-section="health">Health Risks</a>
+        <a href="#action" class="nav-link" data-section="action">Protection &amp; Quiz</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="themeToggle" class="icon-btn" type="button" title="Toggle dark/light theme" aria-label="Toggle dark/light theme">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/>
+            <path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke-linecap="round"/>
+          </svg>
+          <svg id="themeIconMoon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Hero Search & Location Controls -->
+    <section class="search-hero" aria-label="Location selection">
+      <div class="search-hero-copy">
+        <span class="eyebrow">Environmental Awareness Dashboard</span>
+        <h1>See the air around you — understand what pollutes it and how it affects your health.</h1>
+        <p class="subtitle">
+          Air pollution is often invisible. Search any city worldwide to inspect live air quality, explore the human and weather factors driving pollution, and see personalized health guidance.
+        </p>
+      </div>
+
+      <div class="search-panel card">
+        <form id="citySearchForm" class="search-form" autocomplete="off">
+          <div class="search-input-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35" stroke-linecap="round"/>
+            </svg>
+            <input
+              id="citySearchInput"
+              type="search"
+              placeholder="Search any city (e.g., Pune, Delhi, London, Tokyo)..."
+              aria-label="Search city for air quality"
+            />
+            <div id="searchSuggestions" class="search-suggestions hidden" role="listbox" aria-label="City suggestions"></div>
+          </div>
+          <button type="submit" class="btn btn-primary">Check Air</button>
+          <button type="button" id="geoLocateBtn" class="btn btn-secondary" title="Use my current location">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="5"/>
+            </svg>
+            <span>Near Me</span>
+          </button>
+        </form>
+
+        <div class="quick-cities" aria-label="Quick city presets">
+          <span class="quick-label">Quick compare:</span>
+          <button type="button" class="chip active" data-city="Pune">Pune</button>
+          <button type="button" class="chip" data-city="Delhi">Delhi</button>
+          <button type="button" class="chip" data-city="Mumbai">Mumbai</button>
+          <button type="button" class="chip" data-city="London">London</button>
+          <button type="button" class="chip" data-city="Tokyo">Tokyo</button>
+          <button type="button" class="chip" data-city="New York">New York</button>
+          <button type="button" class="chip" data-city="Beijing">Beijing</button>
+        </div>
+
+        <div id="dataSourceBanner" class="data-source-banner" role="status" aria-live="polite">
+          <span class="status-dot live"></span>
+          <span id="dataSourceText">Loading live atmospheric data...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: LIVE AQI & POLLUTANTS -->
+    <section id="overview" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>1. Current Air Quality Around You</h2>
+          <p>Real-time US EPA Air Quality Index (0–500), dominant pollutant, weather dispersion, and 24-hour trends.</p>
+        </div>
+        <div class="location-meta" id="locationMeta">
+          <strong id="activeCityName">Pune, India</strong>
+          <span id="activeTimestamp">Updated just now</span>
+        </div>
+      </div>
+
+      <div class="overview-grid">
+        <!-- AQI Gauge Card -->
+        <article class="card aqi-hero-card" id="aqiHeroCard">
+          <div class="aqi-gauge-wrap">
+            <svg class="aqi-gauge" viewBox="0 0 240 155" role="img" aria-labelledby="aqiGaugeTitle">
+              <title id="aqiGaugeTitle">Air Quality Index Gauge</title>
+              <defs>
+                <linearGradient id="aqiArcGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#10b981"/>
+                  <stop offset="25%" stop-color="#eab308"/>
+                  <stop offset="50%" stop-color="#f97316"/>
+                  <stop offset="75%" stop-color="#ef4444"/>
+                  <stop offset="100%" stop-color="#7e22ce"/>
+                </linearGradient>
+              </defs>
+              <!-- Background track -->
+              <path d="M 28 132 A 92 92 0 0 1 212 132" fill="none" stroke="var(--gauge-track)" stroke-width="18" stroke-linecap="round"/>
+              <!-- Colored scale -->
+              <path id="aqiProgressArc" d="M 28 132 A 92 92 0 0 1 212 132" fill="none" stroke="url(#aqiArcGradient)" stroke-width="18" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289"/>
+              <!-- Needle indicator -->
+              <g id="aqiNeedle" transform="rotate(-90 120 132)">
+                <line x1="120" y1="132" x2="120" y2="52" stroke="var(--text-primary)" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="120" cy="132" r="6" fill="var(--text-primary)"/>
+              </g>
+              <text x="24" y="150" class="gauge-tick">0</text>
+              <text x="112" y="28" class="gauge-tick">150</text>
+              <text x="200" y="150" class="gauge-tick">500</text>
+            </svg>
+            <div class="aqi-score-display">
+              <span class="aqi-number" id="aqiValue">--</span>
+              <span class="aqi-unit">US AQI</span>
+            </div>
+          </div>
+
+          <div class="aqi-status-info">
+            <span class="aqi-badge" id="aqiCategoryBadge">Checking...</span>
+            <p class="aqi-summary" id="aqiSummaryText">Fetching current particulate and gas concentrations...</p>
+            <div class="aqi-mini-facts">
+              <div class="mini-fact">
+                <span class="mini-fact-label">Main Pollutant</span>
+                <strong id="dominantPollutant">--</strong>
+              </div>
+              <div class="mini-fact">
+                <span class="mini-fact-label">WHO 24h PM2.5 Limit</span>
+                <strong id="whoRatio">--</strong>
+              </div>
+              <div class="mini-fact">
+                <span class="mini-fact-label">Cigarette Equiv.</span>
+                <strong id="cigEquivalent">--</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Weather & Dispersion Card -->
+        <article class="card weather-card">
+          <div class="card-header">
+            <h3>Atmospheric Dispersion</h3>
+            <span class="pill">Weather Context</span>
+          </div>
+          <p class="card-desc">Weather conditions directly control whether pollutants disperse or stay trapped near ground level.</p>
+          <div class="weather-metrics">
+            <div class="weather-stat">
+              <span class="weather-label">Temperature</span>
+              <strong id="weatherTemp">-- °C</strong>
+            </div>
+            <div class="weather-stat">
+              <span class="weather-label">Wind Speed</span>
+              <strong id="weatherWind">-- km/h</strong>
+            </div>
+            <div class="weather-stat">
+              <span class="weather-label">Humidity</span>
+              <strong id="weatherHumidity">-- %</strong>
+            </div>
+            <div class="weather-stat">
+              <span class="weather-label">Dispersion</span>
+              <strong id="dispersionStatus">--</strong>
+            </div>
+          </div>
+          <div class="dispersion-note" id="dispersionNote">
+            Low wind speeds allow traffic and dust emissions to accumulate in the breathing zone.
+          </div>
+        </article>
+      </div>
+
+      <!-- 6 Key Pollutants Grid -->
+      <div class="pollutants-section">
+        <div class="sub-header">
+          <h3>Key Pollutant Breakdown</h3>
+          <span class="sub-hint">Compared against World Health Organization (WHO) 2021 short-term guideline limits</span>
+        </div>
+        <div class="pollutants-grid" id="pollutantsGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- 24-Hour Trend Chart -->
+      <article class="card trend-card">
+        <div class="card-header trend-header">
+          <div>
+            <h3>24-Hour Air Quality Trend</h3>
+            <p class="card-desc">See how rush-hour traffic, afternoon ozone peaks, and nighttime cooling shift pollution levels.</p>
+          </div>
+          <div class="chart-toggle" role="group" aria-label="Select trend metric">
+            <button type="button" class="toggle-btn active" data-metric="aqi">US AQI</button>
+            <button type="button" class="toggle-btn" data-metric="pm2_5">PM2.5 (µg/m³)</button>
+            <button type="button" class="toggle-btn" data-metric="pm10">PM10 (µg/m³)</button>
+            <button type="button" class="toggle-btn" data-metric="nitrogen_dioxide">NO₂ (µg/m³)</button>
+          </div>
+        </div>
+        <div class="chart-container" id="trendChartContainer">
+          <svg id="trendChartSvg" viewBox="0 0 840 240" preserveAspectRatio="none" aria-label="24-hour pollution trend chart"></svg>
+          <div id="chartTooltip" class="chart-tooltip hidden"></div>
+        </div>
+      </article>
+
+      <!-- AQI Scale Legend -->
+      <div class="aqi-scale-bar card" aria-label="US EPA AQI Scale Reference">
+        <div class="scale-segment good"><strong>0–50</strong><span>Good</span></div>
+        <div class="scale-segment moderate"><strong>51–100</strong><span>Moderate</span></div>
+        <div class="scale-segment sensitive"><strong>101–150</strong><span>Sensitive Groups</span></div>
+        <div class="scale-segment unhealthy"><strong>151–200</strong><span>Unhealthy</span></div>
+        <div class="scale-segment very-unhealthy"><strong>201–300</strong><span>Very Unhealthy</span></div>
+        <div class="scale-segment hazardous"><strong>301+</strong><span>Hazardous</span></div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CONTRIBUTING FACTORS & SOURCE SIMULATOR -->
+    <section id="factors" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>2. What Factors Contribute to Air Pollution?</h2>
+          <p>Explore the real-world sources behind the numbers — and simulate how human activity and weather shift air quality.</p>
+        </div>
+      </div>
+
+      <div class="factors-layout">
+        <!-- Factor Cards -->
+        <div class="factors-cards" id="factorsList">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Interactive What-If Simulator -->
+        <article class="card simulator-card">
+          <div class="card-header">
+            <div>
+              <h3>Interactive Pollution Factor Simulator</h3>
+              <p class="card-desc">Adjust emission &amp; weather drivers to see how local AQI responds in real time.</p>
+            </div>
+            <button type="button" id="resetSimulatorBtn" class="btn btn-ghost">Reset</button>
+          </div>
+
+          <div class="sim-result-box" id="simResultBox">
+            <div class="sim-score">
+              <span class="sim-label">Simulated AQI</span>
+              <strong id="simAqiValue">118</strong>
+              <span class="aqi-badge" id="simAqiBadge">Sensitive Groups</span>
+            </div>
+            <div class="sim-breakdown">
+              <div class="sim-metric">
+                <span>Est. PM2.5</span>
+                <strong id="simPm25">42 µg/m³</strong>
+              </div>
+              <div class="sim-metric">
+                <span>Est. NO₂</span>
+                <strong id="simNo2">48 µg/m³</strong>
+              </div>
+              <div class="sim-metric">
+                <span>Primary Driver</span>
+                <strong id="simTopDriver">Road Traffic</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-sliders">
+            <label class="slider-row">
+              <div class="slider-head">
+                <span>Vehicular Traffic &amp; Diesel</span>
+                <strong id="valTraffic">60%</strong>
+              </div>
+              <input type="range" id="sliderTraffic" min="10" max="100" value="60" />
+            </label>
+
+            <label class="slider-row">
+              <div class="slider-head">
+                <span>Industrial &amp; Power Emissions</span>
+                <strong id="valIndustry">45%</strong>
+              </div>
+              <input type="range" id="sliderIndustry" min="5" max="100" value="45" />
+            </label>
+
+            <label class="slider-row">
+              <div class="slider-head">
+                <span>Construction &amp; Road Dust</span>
+                <strong id="valDust">50%</strong>
+              </div>
+              <input type="range" id="sliderDust" min="5" max="100" value="50" />
+            </label>
+
+            <label class="slider-row">
+              <div class="slider-head">
+                <span>Biomass / Waste / Crop Burning</span>
+                <strong id="valBurning">30%</strong>
+              </div>
+              <input type="range" id="sliderBurning" min="0" max="100" value="30" />
+            </label>
+
+            <label class="slider-row">
+              <div class="slider-head">
+                <span>Wind Dispersion &amp; Rain Washout (Protective)</span>
+                <strong id="valWind">40%</strong>
+              </div>
+              <input type="range" id="sliderWind" min="5" max="100" value="40" />
+            </label>
+          </div>
+
+          <div class="sim-presets">
+            <span>Scenarios:</span>
+            <button type="button" class="chip-sm" data-scenario="rush">Peak Rush Hour</button>
+            <button type="button" class="chip-sm" data-scenario="inversion">Winter Smog Trap</button>
+            <button type="button" class="chip-sm" data-scenario="ev">Clean Transit + Rain</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3: HEALTH RISKS & VULNERABLE GROUPS -->
+    <section id="health" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>3. Potential Health Risks Associated With Polluted Air</h2>
+          <p>Fine particles (PM2.5) penetrate deep into lung alveoli and enter the bloodstream. Explore organ impacts and risk by age or condition.</p>
+        </div>
+      </div>
+
+      <div class="health-layout">
+        <!-- Interactive Organ Impact Explorer -->
+        <article class="card body-explorer-card">
+          <div class="card-header">
+            <h3>How Air Pollution Affects the Body</h3>
+            <span class="pill">Click an organ</span>
+          </div>
+
+          <div class="body-explorer-grid">
+            <div class="body-diagram-wrap">
+              <svg class="body-svg" viewBox="0 0 220 340" role="img" aria-label="Interactive human body systems affected by air pollution">
+                <!-- Stylized silhouette -->
+                <path d="M110 24c18 0 32 14 32 32 0 14-8 25-18 30v14l38 14c10 4 16 14 16 26v66c0 8-6 14-13 14s-13-6-13-14v-54l-10-3v148c0 9-7 16-15 16s-15-7-15-16v-78h-4v78c0 9-7 16-15 16s-15-7-15-16V151l-10 3v54c0 8-6 14-13 14s-13-6-13-14v-66c0-12 6-22 16-26l38-14V86c-10-5-18-16-18-30 0-18 14-32 32-32z" fill="var(--surface-muted)" stroke="var(--border-strong)" stroke-width="2"/>
+
+                <!-- Hotspots -->
+                <g class="organ-hotspot active" data-organ="lungs" tabindex="0" role="button" aria-label="Lungs and airways">
+                  <ellipse cx="90" cy="144" rx="16" ry="20" class="hotspot-ring"/>
+                  <ellipse cx="130" cy="144" rx="16" ry="20" class="hotspot-ring"/>
+                  <rect x="91" y="136" width="38" height="15" rx="7.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+                  <text x="110" y="146.5" text-anchor="middle" class="hotspot-label">Lungs</text>
+                </g>
+
+                <g class="organ-hotspot" data-organ="heart" tabindex="0" role="button" aria-label="Heart and bloodstream">
+                  <circle cx="114" cy="182" r="15" class="hotspot-ring"/>
+                  <text x="114" y="185" text-anchor="middle" class="hotspot-label">Heart</text>
+                </g>
+
+                <g class="organ-hotspot" data-organ="brain" tabindex="0" role="button" aria-label="Brain and nervous system">
+                  <circle cx="110" cy="43" r="15" class="hotspot-ring"/>
+                  <text x="110" y="46" text-anchor="middle" class="hotspot-label">Brain</text>
+                </g>
+
+                <g class="organ-hotspot" data-organ="eyes" tabindex="0" role="button" aria-label="Eyes, nose and throat">
+                  <circle cx="110" cy="76" r="15" class="hotspot-ring"/>
+                  <text x="110" y="79" text-anchor="middle" class="hotspot-label">Airway</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="organ-details" id="organDetails">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </article>
+
+        <!-- Vulnerable Groups Matrix -->
+        <article class="card vulnerable-card">
+          <div class="card-header">
+            <div>
+              <h3>Personalized Risk by Group</h3>
+              <p class="card-desc">Advice adapts dynamically to <strong id="healthCityLabel">the selected city's</strong> current AQI (<strong id="healthAqiLabel">--</strong>).</p>
+            </div>
+          </div>
+
+          <div class="group-tabs" role="tablist" aria-label="Population groups">
+            <button type="button" class="group-tab active" data-group="general" role="tab" aria-selected="true">General Public</button>
+            <button type="button" class="group-tab" data-group="children" role="tab" aria-selected="false">Children</button>
+            <button type="button" class="group-tab" data-group="elderly" role="tab" aria-selected="false">Elderly (65+)</button>
+            <button type="button" class="group-tab" data-group="respiratory" role="tab" aria-selected="false">Asthma / COPD</button>
+            <button type="button" class="group-tab" data-group="heart" role="tab" aria-selected="false">Heart Disease</button>
+            <button type="button" class="group-tab" data-group="outdoor" role="tab" aria-selected="false">Outdoor Workers</button>
+          </div>
+
+          <div id="groupAdvicePanel" class="group-advice-panel">
+            <!-- Populated dynamically -->
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 4: DAILY PROTECTION, COMMUNITY ACTION & QUIZ -->
+    <section id="action" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>4. Protect Yourself &amp; Reduce Pollution</h2>
+          <p>Practical daily steps when air quality drops, habits that cut emissions, and a quick myth-busting check.</p>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <!-- Dynamic Protection Checklist -->
+        <article class="card">
+          <div class="card-header">
+            <h3>Recommended Precautions Today</h3>
+            <span class="pill" id="precautionLevelPill">Based on Current AQI</span>
+          </div>
+          <ul class="checklist" id="protectionChecklist">
+            <!-- Populated dynamically -->
+          </ul>
+        </article>
+
+        <!-- How Citizens Reduce Pollution -->
+        <article class="card">
+          <div class="card-header">
+            <h3>How We Reduce Pollution Together</h3>
+            <span class="pill">High-Impact Habits</span>
+          </div>
+          <ul class="action-list">
+            <li>
+              <strong>Shift Short Trips</strong>
+              <span>Walk, cycle, carpool, or use metro/bus — cold-start car trips emit the highest NO₂ and CO per kilometer.</span>
+            </li>
+            <li>
+              <strong>Never Burn Waste or Leaves</strong>
+              <span>Open trash and garden burning releases concentrated PM2.5, dioxins, and black carbon directly at breathing height.</span>
+            </li>
+            <li>
+              <strong>Maintain Engines &amp; Tires</strong>
+              <span>Properly tuned vehicles and clean air filters cut particulate exhaust and brake/tire wear dust.</span>
+            </li>
+            <li>
+              <strong>Cut Peak Electricity Demand</strong>
+              <span>Efficient appliances and solar adoption reduce load on coal and diesel backup generators.</span>
+            </li>
+          </ul>
+        </article>
+
+        <!-- Air Quality IQ Quiz -->
+        <article class="card quiz-card">
+          <div class="card-header">
+            <h3>Test Your Air Quality IQ</h3>
+            <span class="pill" id="quizProgressPill">Question 1 of 5</span>
+          </div>
+          <div id="quizContainer">
+            <!-- Populated dynamically -->
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>AirAware</strong> — Live data powered by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo Air Quality &amp; Weather API</a> (Copernicus CAMS atmospheric data) with built-in offline reference profiles. AQI calculated using US EPA pollutant breakpoint standards.
+      </p>
+      <p class="disclaimer">For educational &amp; awareness purposes. Always follow local public health advisories and medical guidance.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
